@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Pintura & Orçamento rápido</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #1e293b;
+            --accent: #10b981;
+            --background: #f8fafc;
+            --surface: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--secondary);
+            line-height: 1.5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 { color: var(--primary); margin-bottom: 10px; }
+
+        .card {
+            background: var(--surface);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            margin-bottom: 25px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .preview-container {
+            position: relative;
+            width: 100%;
+            height: 250px;
+            background: #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .preview-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .color-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            mix-blend-mode: multiply;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .result-box {
+            background: #f0fdf4;
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .result-title {
+            color: #166534;
+            font-weight: bold;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .step-guide {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 15px;
+            margin-bottom: 25px;
+            border-radius: 0 8px; 8px 0;
+        }
+
+        .example-badge {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Renove seu Espaço</h1>
+        <p>Simule a cor nas suas fotos e obtenha custos na hora</p>
+    </header>
+
+    <!-- Explicação Didática -->
+    <section class="step-guide">
+        <h3>Como funciona o cálculo?</h3>
+        <p>Dividimos a área da parede pelo rendimento padrão da tinta. <span class="example-badge">Exemplo Prático</span> Uma sala padrão de 12m² gasta cerca de 1 lata de 3.6L de tinta (duas demãos) e leva cerca de 1 dia de trabalho, uma lata de 18L tem um rendimento se 170m. como calcular: medice a altuea × comprimento de cada parede</p>
+    </section>
+
+    <div class="grid">
+        <!-- Formulário de Entrada -->
+        <main class="card">
+            <h2>1. Dados do Local</h2>
+            
+            <label for="imageInput">Envie a foto do cômodo:</label>
+            <input type="file" id="imageInput" accept="image/*">
+
+            <label for="colorSelect">Escolha a nova cor:</label>
+            <select id="colorSelect">
+                <option value="transparent">Manter cor original</option>
+                <option value="#f87171">Vermelho Suave</option>
+                <option value="#60a5fa">Azul Sereno</option>
+                <option value="#34d399">Verde Pastel</option>
+                <option value="#fbbf24">Amarelo Quente</option>
+            </select>
+
+            <label for="areaInput">Tamanho da parede (em m²):</label>
+            <input type="number" id="areaInput" placeholder="Ex: 15" min="1">
+        </main>
+
+        <!-- Visualização e Resultado -->
+        <aside class="card">
+            <h2>2. Resultado & Orçamento</h2>
+            
+            <div class="preview-container">
+                <span id="previewText">A foto aparecerá aqui</span>
+                <img id="previewImg" class="preview-img" style="display:none;">
+                <div id="colorOverlay" class="color-overlay"></div>
+            </div>
+
+            <div id="resultBox" class="result-box">
+                <div class="result-title">Estimativa Concluída!</div>
+                <p><strong>Materiais necessários:</strong></p>
+                <p id="matTinta">- Tinta: 0 Latas (3.6L)</p>
+                <p id="matInsumos">- Kit básico (Fita crepe, rolo, lixa)</p>
+                <br>
+                <p><strong>Tempo estimado de execução:</strong></p>
+                <p id="tempoEstimado">- 0 dias úteis</p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<script>
+    const imageInput = document.getElementById('imageInput');
+    const previewImg = document.getElementById('previewImg');
+    const previewText = document.getElementById('previewText');
+    const colorSelect = document.getElementById('colorSelect');
+    const colorOverlay = document.getElementById('colorOverlay');
+    const areaInput = document.getElementById('areaInput');
+    const resultBox = document.getElementById('resultBox');
+    
+    const matTinta = document.getElementById('matTinta');
+    const tempoEstimado = document.getElementById('tempoEstimado');
+
+    // Carregar imagem do usuário
+    imageInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                previewImg.src = event.target.result;
+                previewImg.style.display = 'block';
+                previewText.style.display = 'none';
+                calcularTudo();
+            }
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // Mudar cor da simulação
+    colorSelect.addEventListener('change', function() {
+        colorOverlay.style.backgroundColor = this.value;
+    });
+
+    // Recalcular orçamento ao mudar área
+    areaInput.addEventListener('input', calcularTudo);
+
+    function calcularTudo() {
+        const area = parseFloat(areaInput.value);
+        
+        if (!area || area <= 0) {
+            resultBox.style.display = 'none';
+            return;
+        }
+
+        // Regra de negócio simples: 
+        // 1 lata de 3.6L rende aprox. 18m² com duas demãos
+        const rendimentoPorLata = 18;
+        const latasNecessarias = Math.ceil(area / rendimentoPorLata);
+        
+        // Tempo estimado: até 20m² = 1 dia, até 40m² = 2 dias, etc.
+        const dias = Math.ceil(area / 20);
+
+        // Atualizar interface
+        matTinta.textContent = `- Tinta: ${latasNecessarias} galão(ões) de 3.6L`;
+        tempoEstimado.textContent = `- ${dias} dia(s) de trabalho`;
+        
+        resultBox.style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
